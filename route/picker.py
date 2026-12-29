@@ -13,7 +13,7 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.request
+from urllib.parse import urlencode
 
 import tomlkit
 
@@ -140,10 +140,13 @@ def refresh_rows(session, requested):
     raise RuntimeError('Requested Codex version is not installed')
 
 
-def check_catalog(base, version, token, rows):
-    request = urllib.request.Request(base + '/models?client_version=' + version,
-                                     headers={'X-Route-Token': 'Bearer ' + token})
-    with urllib.request.urlopen(request, timeout=5) as response:
+def check_catalog(port, version, token, rows):
+    with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=5)) as connection:
+        query = urlencode({'client_version': version})
+        connection.request('GET', '/v1/models?' + query, headers={'X-Route-Token': 'Bearer ' + token})
+        response = connection.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f'Combined gateway rejected the catalog check (HTTP {response.status})')
         staged = json.load(response)['models']
     if [row['slug'] for row in staged] != [row['slug'] for row in rows]:
         raise RuntimeError('Combined gateway returned an unexpected model catalog')
@@ -155,6 +158,24 @@ def gateway_port_at(sock):
     except (OSError, ValueError):
         return None
     return port if 0 < port <= 65535 else None
+
+
+def gateway_status(state):
+    """Probe the recorded loopback listener without sending credentials or contacting an upstream."""
+    port, name = state.get('picker_port'), state.get('picker_socket')
+    if type(port) is not int or not 0 < port <= 65535:
+        return None
+    if not isinstance(name, str) or not re.fullmatch(r'g[0-9a-f]{6}', name):
+        return None
+    try:
+        with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=1)) as connection:
+            connection.request('HEAD', '/health')
+            response = connection.getresponse()
+            if response.getheader('X-Route-Gateway') == name and response.status in (204, 503):
+                return response.status
+    except (OSError, http.client.HTTPException):
+        pass
+    return None
 
 
 def configure_gateway(sock, cfg):
@@ -227,13 +248,14 @@ def install(session, port, helper):
                                             sort_keys=True).encode()).hexdigest()
     gateway_port = session.state.get('picker_port')
     previous_socket = session.state.get('picker_socket', '')
-    if (gateway_port and previous_socket and current.get('model_provider') == default_provider
+    health = gateway_status(session.state)
+    if (health == 204 and current.get('model_provider') == default_provider
             and PROVIDER in current.get('model_providers', {})
             and (not auth_file or current.get('openai_base_url') == f'http://127.0.0.1:{gateway_port}/v1')
             and session.state.get('picker_fingerprint') == fingerprint and lease.is_file()):
         try:
-            check_catalog(f'http://127.0.0.1:{gateway_port}/v1', version, lease.read_text(), rows)
-        except (OSError, ValueError, RuntimeError):
+            check_catalog(gateway_port, version, lease.read_text(), rows)
+        except (OSError, ValueError, RuntimeError, http.client.HTTPException):
             pass
         else:
             client_catalog.verify(clients, cfg['Catalogs'], native, service, default_provider)
@@ -242,7 +264,7 @@ def install(session, port, helper):
     child = None
     try:
         reused = False
-        if gateway_port and re.fullmatch(r'g[0-9a-f]{6}', previous_socket):
+        if health is not None:
             previous = session.home / previous_socket
             if gateway_port_at(previous) == gateway_port:
                 active_token = lease.read_text() if lease.is_file() else None
@@ -255,7 +277,7 @@ def install(session, port, helper):
             child, gateway_port = start_gateway(sock, cfg)
         write(lease, token)
         base = f'http://127.0.0.1:{gateway_port}/v1'
-        check_catalog(base, version, token, rows)
+        check_catalog(gateway_port, version, token, rows)
         settings = {'model_providers.' + PROVIDER: provider_settings(base, helper, native),
                     'model_provider': default_provider}
         if auth_file:

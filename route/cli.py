@@ -230,9 +230,18 @@ def execute(s, action, prompt, *, initial_key=None, progress=lambda label: nullc
             action = 'replace' if active else 'connect'
     if action == 'status':
         if active:
-            return 'Connected.'
+            from .picker import gateway_status
+            if gateway_status(state) == 204:
+                return 'Connected.'
+            if not state.get('picker_port'):
+                return 'Project relay is running. Run route-for-codex onboard to finish setting up the model picker.'
+            if not state.get('picker_socket'):
+                return 'Project relay is running with an older model gateway. Run route-for-codex reconnect to verify it.'
+            return 'Project relay is running, but the model gateway is unavailable. Run route-for-codex reconnect, then reopen the chat.'
         if state.get('waiting'):
             return 'Waiting for unlock.'
+        if state.get('intended') or state.get('journal'):
+            return 'Project relay is unavailable. Run route-for-codex reconnect, or use route-for-codex disconnect to restore Codex settings.'
         return 'Disconnected.' + (' Your API key is saved on this device.' if state.get('saved') else '')
     if active and action in ('reconnect', 'login', 'test', 'select'):
         s.configure_images()
@@ -279,7 +288,13 @@ def execute(s, action, prompt, *, initial_key=None, progress=lambda label: nullc
         s.save()
         return 'Reconnected.'
     if action == 'reconnect':
-        return 'Already connected.'
+        if active:
+            from .picker import gateway_status
+            if state.get('model') and gateway_status(state) != 204:
+                install_picker(s)
+                return 'Reconnected.'
+            return 'Already connected.'
+        action = 'connect'
     if action in ('connect', 'replace'):
         if active and action == 'connect':
             raise RuntimeError('Already connected. Use test or replace.')

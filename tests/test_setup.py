@@ -171,6 +171,7 @@ class SetupTest(unittest.TestCase):
                 execute(session, 'connect', prompt, initial_key='fixture-route')
                 cached_port = session.state['picker_port']
                 old_lease = (session.home / 'picker.token').read_text()
+                self.assertEqual(execute(session, 'status', prompt), 'Connected.')
                 self.assertEqual(request('POST', '/v1/responses', model)[0], 200)
 
                 control(session.admin, '/stop')
@@ -179,10 +180,12 @@ class SetupTest(unittest.TestCase):
                         break
                     time.sleep(.02)
                 self.assertFalse(session.active())
+                self.assertIn('Project relay is unavailable', execute(session, 'status', prompt))
                 self.assertEqual(request('POST', '/v1/responses', model)[0], 200)
                 self.assertEqual(request('POST', '/v1/responses', 'route-' + model)[0], 502)
 
                 execute(session, 'disconnect', prompt)
+                self.assertTrue(execute(session, 'status', prompt).startswith('Disconnected.'))
                 self.assertNotIn('openai_base_url', config())
                 self.assertEqual(request('POST', '/v1/responses', model)[0], 200)
                 status, body = request('GET', f'/v1/models?client_version={version}')
@@ -212,6 +215,41 @@ class SetupTest(unittest.TestCase):
                 self.assertEqual(request('POST', '/v1/responses', model)[0], 200)
             finally:
                 session.stop()
+
+    def test_status_and_reconnect_when_only_the_gateway_has_stopped(self):
+        from route.picker import start_gateway
+
+        row = {'slug': 'gpt-6.2-sol', 'supported_reasoning_levels': [{'effort': 'medium'}]}
+        with tempfile.TemporaryDirectory(dir=None if os.name == 'nt' else '/tmp') as root, patch.dict(os.environ, ROUTE_HOME=root, CODEX_HOME=root), \
+                patch('route.cli.PORT', free_port()), patch('route.cli.vault'), \
+                patch('route.cli.discover', return_value={'models': [row]}), patch('route.cli.check') as check:
+            session = Session()
+            session.load()
+            children = []
+
+            def start(sock, cfg):
+                child, port = start_gateway(sock, cfg)
+                children.append(child)
+                return child, port
+
+            with patch('route.picker.start_gateway', side_effect=start):
+                try:
+                    execute(session, 'connect', Mock(), initial_key='fixture-route')
+                    self.assertEqual(execute(session, 'status', None), 'Connected.')
+                    children[0].terminate()
+                    children[0].wait(timeout=5)
+                    self.assertTrue(session.active())
+                    self.assertIn('model gateway is unavailable', execute(session, 'status', None))
+                    execute(session, 'reconnect', Mock())
+                    self.assertEqual(execute(session, 'status', None), 'Connected.')
+                    self.assertEqual(len(children), 2)
+                    check.assert_called_once()
+                finally:
+                    session.stop()
+                    for child in children:
+                        if child.poll() is None:
+                            child.terminate()
+                        child.wait(timeout=5)
 
     def test_rejected_replacement_and_session_only(self):
         with tempfile.TemporaryDirectory(dir='/tmp') as d, patch.dict(os.environ, ROUTE_HOME=d, CODEX_HOME=d), \

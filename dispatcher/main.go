@@ -295,6 +295,16 @@ func (g *gateway) eligibleAlias(version, model string) bool {
 
 func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	routeEnabled := g.routeEnabled()
+	if g.config.Loopback && r.Method == http.MethodHead && r.URL.Path == "/health" {
+		w.Header().Set("X-Route-Gateway", filepath.Base(g.config.Socket))
+		w.Header().Set("Cache-Control", "no-store")
+		if routeEnabled {
+			w.WriteHeader(http.StatusNoContent)
+		} else {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+		return
+	}
 	if !g.authorized(r, routeEnabled) {
 		reject(w, 401, "Local gateway credential rejected")
 		return
