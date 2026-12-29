@@ -21,15 +21,15 @@ $showDetails = $PSBoundParameters.ContainsKey('Verbose')
         if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $digest) { throw 'uv download checksum mismatch' }
         Expand-Archive $zip (Join-Path $tmp 'uv')
         $uv = (Get-ChildItem (Join-Path $tmp 'uv') -Recurse -Filter 'uv.exe' -File).FullName
-        $routeCommit = 'f34c7386fcf3005f7f2ace1b4d38dc78f27c4258'
-        $routeDigest = '8ae58e051a768a2d944d9c2b3aeadad429e680a8aa406cb03d6aac3fe33a39a1'
+        $routeCommit = '502c412406093fb6c2fea38afc1658ec69dd2f94'
+        $routeDigest = '04d33442a30fbee281bbe66356a173d7faf5d053e3dbcf3865ed9a993d980af3'
         Write-Host "Downloading Route at $routeCommit..."
         $source = Join-Path $tmp 'source'
         $zip = Join-Path $tmp 'route.zip'
-        Invoke-WebRequest -UseBasicParsing "https://codeload.github.com/samikd35/route-for-codex/zip/$routeCommit" -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing "https://codeload.github.com/samikd35/route-codex/zip/$routeCommit" -OutFile $zip
         if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $routeDigest) { throw 'Route source checksum mismatch' }
         Expand-Archive $zip $source
-        $entry = Join-Path $source "route-for-codex-$routeCommit\tools\install_cli.py"
+        $entry = Join-Path $source "route-codex-$routeCommit\tools\install_cli.py"
         $options = @()
         if ($InstallOnly) { $options += '--install-only' }
         $detail = '--quiet'

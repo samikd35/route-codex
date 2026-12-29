@@ -17,13 +17,13 @@ download "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-$target.ta
 printf '%s  %s\n' "$digest" "$tmp/uv.tar.gz" | shasum -a 256 --status -c - || { echo "Installer runtime checksum mismatch" >&2; exit 1; }
 tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "uv-$target/uv"
 uv="$tmp/uv-$target/uv"
-route_commit='f34c7386fcf3005f7f2ace1b4d38dc78f27c4258'
-route_digest='8ae58e051a768a2d944d9c2b3aeadad429e680a8aa406cb03d6aac3fe33a39a1'
+route_commit='502c412406093fb6c2fea38afc1658ec69dd2f94'
+route_digest='04d33442a30fbee281bbe66356a173d7faf5d053e3dbcf3865ed9a993d980af3'
 printf 'Downloading Route at %s...\n' "$route_commit"
-download "https://codeload.github.com/samikd35/route-for-codex/zip/$route_commit" "$tmp/route.zip"
+download "https://codeload.github.com/samikd35/route-codex/zip/$route_commit" "$tmp/route.zip"
 printf '%s  %s\n' "$route_digest" "$tmp/route.zip" | shasum -a 256 --status -c - || { echo 'Route source checksum mismatch' >&2; exit 1; }
 unzip -q "$tmp/route.zip" -d "$tmp"
-source_dir="$tmp/route-for-codex-$route_commit"
+source_dir="$tmp/route-codex-$route_commit"
 quiet=--quiet
 for option in "$@"; do
     if [ "$option" = --verbose ]; then quiet=--verbose; fi

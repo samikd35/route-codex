@@ -11,7 +11,7 @@ def main():
     parser.add_argument('launcher', nargs='?', choices=['direct', 'npx'], default='direct')
     args = parser.parse_args()
     ref = os.environ['GITHUB_SHA']
-    prefix = f'https://raw.githubusercontent.com/samikd35/route-for-codex/{ref}/install.'
+    prefix = f'https://raw.githubusercontent.com/{os.environ["GITHUB_REPOSITORY"]}/{ref}/install.'
     if args.launcher == 'npx':
         if os.name == 'nt':
             command = ['pwsh', '-NoProfile', '-Command', 'npx --yes $env:NPX_ROUTE_SPEC; exit $LASTEXITCODE']
