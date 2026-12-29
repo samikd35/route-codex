@@ -12,6 +12,17 @@ import venv
 
 
 class InstallTest(unittest.TestCase):
+    def test_offline_discovery_counts_only_the_model_endpoint(self):
+        from tests.installed import check_discovery_attempts
+
+        target = 'api.openai.com:443'
+        other = 'background.example:443'
+        check_discovery_attempts([target])
+        check_discovery_attempts([other, target, other])
+        for requests in ([], [other], [target, other, target]):
+            with self.subTest(requests=requests), self.assertRaises(RuntimeError):
+                check_discovery_attempts(requests)
+
     def test_terminal_installers_pin_the_same_source_archive(self):
         root = Path(__file__).resolve().parents[1]
         pins = []

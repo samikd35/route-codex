@@ -52,6 +52,12 @@ def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
     return result.stdout.strip()
 
 
+def check_discovery_attempts(attempted):
+    # The proxy also sees background traffic from the Codex compatibility probe.
+    count = attempted.count(relay.ORIGIN)
+    require(count == 1, f'Expected one model discovery attempt, saw {count} of {len(attempted)} CONNECT requests')
+
+
 def check_dummy_key(exe, env, project, action):
     """Drive connect and the OS vault while keeping discovery entirely offline."""
     require(os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted' and os.environ.get('GITHUB_ACTIONS') == 'true',
@@ -73,7 +79,7 @@ def check_dummy_key(exe, env, project, action):
             proxy = f'http://127.0.0.1:{server.server_port}'
             offline = dict(env, https_proxy=proxy, HTTPS_PROXY=proxy, NO_PROXY='', no_proxy='')
             run([exe, action], offline, project, answers=DUMMY_KEY + '\nn\n', expected=1)
-            require(attempted == ['api.openai.com:443'], 'Setup did not reach model discovery using the dummy key')
+            check_discovery_attempts(attempted)
             config = tomllib.loads((Path(env['CODEX_HOME']) / 'config.toml').read_text())
             require('model_provider' not in config, 'Failed discovery changed the default provider')
             require('saved on this device' in run([exe, 'disconnect'], env, project), 'Native key storage failed')
