@@ -37,6 +37,10 @@ def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
     result = subprocess.run(args, input=answers, stdin=subprocess.DEVNULL if answers is None else None,
                             env=env, cwd=cwd, capture_output=True, text=True, encoding='utf-8',
                             errors='replace', timeout=timeout)
+    if answers == DUMMY_KEY + '\nn\n':
+        for marker in ('Checking Codex compatibility', 'Timed out checking', 'could not load the Route provider configuration', 'Secure storage unavailable', 'Finding models available to your key', 'Caddy could not start', 'Caddy did not become ready', 'Could not start', 'timed out', 'Permission denied', 'Disconnected without saving'):
+            if marker in result.stderr or marker in result.stdout:
+                print(marker, flush=True)
     if result.returncode != expected:
         known = next((msg for msg in ('Caddy could not start', 'Caddy did not become ready',
                      'Credential rejected', 'Access denied', 'Rate limit reached', 'No selected model',
@@ -73,6 +77,7 @@ def check_dummy_key(exe, env, project, action):
             proxy = f'http://127.0.0.1:{server.server_port}'
             offline = dict(env, https_proxy=proxy, HTTPS_PROXY=proxy, NO_PROXY='', no_proxy='')
             run([exe, action], offline, project, answers=DUMMY_KEY + '\nn\n', expected=1)
+            print('CONNECT counts:', attempted.count('api.openai.com:443'), len(attempted), flush=True)
             require(attempted == ['api.openai.com:443'], 'Setup did not reach model discovery using the dummy key')
             config = tomllib.loads((Path(env['CODEX_HOME']) / 'config.toml').read_text())
             require('model_provider' not in config, 'Failed discovery changed the default provider')
