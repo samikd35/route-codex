@@ -102,6 +102,7 @@ class Session:
 
     def start(self, key):
         self.admin.unlink(missing_ok=True)
+        (self.home / 'picker.token').unlink(missing_ok=True)
         relay = Relay(PORT, key, admin=self.admin, detached=True)
         try:
             write(self.credential, relay.token)
@@ -135,6 +136,11 @@ class Session:
         change(self.state, self.file, {'model_providers.route': provider, **self.image_settings()})
 
     def stop(self):
+        self.state.update(intended=False, waiting=False)
+        self.save()
+        if self.state.get('journal'):
+            change(self.state, self.file)
+        (self.home / 'picker.token').unlink(missing_ok=True)
         if self.active():
             control(self.admin, '/stop')
             for _ in range(100):
@@ -143,12 +149,7 @@ class Session:
                 time.sleep(.02)
             else:
                 raise RuntimeError('Timed out waiting for relay shutdown')
-        (self.home / 'picker.token').unlink(missing_ok=True)
         self.credential.unlink(missing_ok=True)
-        self.state.update(intended=False, waiting=False)
-        self.save()
-        if self.state.get('journal'):
-            change(self.state, self.file)
 
 
 @contextmanager
@@ -200,7 +201,20 @@ def install_picker(s):
 def execute(s, action, prompt, *, initial_key=None, progress=lambda label: nullcontext()):
     onboarding = action == 'onboard'
     state = s.state
+    if action in ('disconnect', 'forget'):
+        s.stop()
+        if action == 'forget' and (state.get('saved') or state.get('stale_saved')):
+            vault().delete_password(SERVICE, 'upstream')
+            state.update(saved=False, stale_saved=False)
+            s.save()
+        return execute(s, 'status', prompt)
     active = s.active()
+    if action == 'reconnect' and not active and not state.get('saved'):
+        action = 'connect'
+    if action in ('onboard', 'connect', 'replace', 'select', 'test'):
+        from .picker import preflight
+        with progress('Checking Codex compatibility'):
+            preflight()
     if action == 'onboard':
         if not active and state.get('saved') and state.get('model'):
             execute(s, 'reconnect', prompt)
@@ -220,13 +234,6 @@ def execute(s, action, prompt, *, initial_key=None, progress=lambda label: nullc
         if state.get('waiting'):
             return 'Waiting for unlock.'
         return 'Disconnected.' + (' Your API key is saved on this device.' if state.get('saved') else '')
-    if action in ('disconnect', 'forget'):
-        s.stop()
-        if action == 'forget' and (state.get('saved') or state.get('stale_saved')):
-            vault().delete_password(SERVICE, 'upstream')
-            state.update(saved=False, stale_saved=False)
-            s.save()
-        return execute(s, 'status', prompt)
     if active and action in ('reconnect', 'login', 'test', 'select'):
         s.configure_images()
         change(s.state, s.file, s.image_settings())
@@ -272,9 +279,7 @@ def execute(s, action, prompt, *, initial_key=None, progress=lambda label: nullc
         s.save()
         return 'Reconnected.'
     if action == 'reconnect':
-        if active:
-            return 'Already connected.'
-        action = 'connect'
+        return 'Already connected.'
     if action in ('connect', 'replace'):
         if active and action == 'connect':
             raise RuntimeError('Already connected. Use test or replace.')

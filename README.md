@@ -33,7 +33,7 @@ Invoke-RestMethod https://raw.githubusercontent.com/samikd35/route-for-codex/mai
 2. Wait for **Ready to use Route**. Setup checks the visible model list for the CLI, the active local Codex service, and detected Desktop binaries. Route builds a matching catalog when an updated client requests it. Choose **Route 6.2 Sol** or another **Route** row to use your project key. With Codex's file-backed ChatGPT sign-in, you can reopen a native chat and switch models in that same chat. In the terminal, enter `/model` to find Route below the ordinary models. With only a project key, setup selects an eligible Route model for new chats.
 3. In a project folder, press Enter to open Codex there. From your home folder, setup finishes with instructions to open a project. Later, open a fresh terminal in any project and run `codex`.
 
-The install runs under your user account. It leaves the system networking command `route` available. Route uses Keychain or Windows Credential Manager for the key and offers session-only use when secure storage is unavailable. Your OpenAI project pays for requests sent through Route.
+The install runs under your user account. It leaves the system networking command `route` available. Route uses Keychain or Windows Credential Manager for the key and offers session-only use when secure storage is unavailable. Your OpenAI project pays for requests sent through Route. The installer also registers a login entry. After a restart, a saved connection resumes and skips the connection test. An explicit disconnect stays disconnected.
 
 | From a fresh terminal | Command |
 | --- | --- |
@@ -41,7 +41,7 @@ The install runs under your user account. It leaves the system networking comman
 | Check whether the relay is running | `route-for-codex status` |
 | Change the API key | `route-for-codex replace` |
 | Restore your previous Codex settings | `route-for-codex disconnect` |
-| Restart the CLI-installed relay after login | `route-for-codex reconnect` |
+| Resume a saved connection if models are missing after login | `route-for-codex reconnect` |
 | Disconnect and remove the locally saved key | `route-for-codex forget` |
 
 To install only, add `-- --install-only` after the macOS command. On Windows run `& ([scriptblock]::Create((Invoke-RestMethod https://raw.githubusercontent.com/samikd35/route-for-codex/main/install.ps1))) -InstallOnly`. Rerun the installer for updates. The desktop development packages are also available from the [installer workflow](https://github.com/samikd35/route-for-codex/actions/workflows/build-installers.yml), including an unsigned Apple Silicon package, a Windows x64 installer and a Debian package. See the [qualification record](docs/qualification.md) for platform coverage.

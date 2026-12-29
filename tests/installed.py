@@ -41,7 +41,9 @@ def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
         known = next((msg for msg in ('Caddy could not start', 'Caddy did not become ready',
                      'Credential rejected', 'Access denied', 'Rate limit reached', 'No selected model',
                      'Route requires a private Windows directory', 'Invalid credential format',
-                     'Could not locate the installed Codex CLI', 'Unlock the OS credential store')
+                     'Could not locate the installed Codex CLI', 'Unlock the OS credential store',
+                     'Could not inspect the running Codex service', 'Could not open the Codex service socket',
+                     'could not load the Route provider configuration')
                      if msg in result.stderr), '')
         if args[1] == 'status' and not known:
             # Status has no key, prompt or upstream response in its output.
@@ -81,6 +83,25 @@ def check_dummy_key(exe, env, project, action):
             worker.join()
             require(run([exe, 'forget'], env, project) == 'Disconnected.', 'Dummy credential cleanup failed')
     print('Public connect accepted a dummy key, preserved defaults on discovery failure, and recovered the key from the OS store.', flush=True)
+
+
+def leave_stale_codex_socket(codex, env, project):
+    endpoint = Path(env['CODEX_HOME']) / 'app-server-control/app-server-control.sock'
+    require(not endpoint.exists(), 'Expected a fresh Codex control socket path')
+    command = [codex, 'app-server', '--listen', 'unix://']
+    with subprocess.Popen(command, env=env, cwd=project, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as server:
+        try:
+            deadline = time.monotonic() + 12
+            while not endpoint.exists() and server.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.05)
+            require(endpoint.exists() and server.poll() is None, 'Codex did not publish a control socket')
+        finally:
+            if server.poll() is None:
+                server.kill()
+            server.wait(timeout=10)
+    require(endpoint.exists(), 'Abrupt Codex exit did not leave a control socket')
+    return endpoint
 
 
 @contextmanager
@@ -168,6 +189,8 @@ def exercise(exe, codex, root, live, source_python=None):
     action = 'onboard' if source_python else 'connect'
     if not live:
         check_dummy_key(exe, env, project, action)
+    if not live and source_python:
+        stale = leave_stale_codex_socket(codex, env, project)
     with nullcontext() if live else fixture(caddy, codex, env, project, marker):
         try:
             if live:
@@ -178,6 +201,9 @@ def exercise(exe, codex, root, live, source_python=None):
                         'Wizard did not explain the registered model')
                 repeated = run([exe, 'onboard'], env, project)
                 require('already verified' in repeated, 'Repeat setup repeated the connection challenge')
+                if source_python:
+                    require(stale.exists(), 'Route removed the Codex control socket')
+                    print('Onboarding recovered from a stale Codex socket.', flush=True)
             require('Connection test passed.' in result, 'Two-request setup challenge failed')
             doc = tomllib.loads(config.read_text())
             require(doc.get('model_provider') == 'route-combined' and doc['model'] == 'route-' + MODEL,

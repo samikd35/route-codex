@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import plistlib
 import shutil
 import shlex
 import subprocess
@@ -106,8 +107,45 @@ def install_codex(bindir, work):
     if subprocess.run([found, 'debug', 'models', '--bundled'], stdout=subprocess.DEVNULL).returncode:
         raise RuntimeError(f'Codex at {found} could not read its bundled model catalog. '
                            'Run codex debug models --bundled for details, fix or update Codex, then rerun this installer.')
-    print('Codex CLI is ready.', flush=True)
     return found
+
+
+def login_entry(launcher, system, home):
+    """A per-user login entry that resumes a saved connection after restart."""
+    launcher = str(launcher)
+    home = Path(home)
+    if system == 'darwin':
+        payload = plistlib.dumps({
+            'Label': 'local.route.login',
+            'ProgramArguments': [launcher, 'login'],
+            'RunAtLoad': True,
+        }, fmt=plistlib.FMT_XML)
+        return home / 'Library/LaunchAgents/local.route.login.plist', payload
+    if system == 'win32':
+        payload = f'@echo off\r\n"{launcher}" login\r\n'.encode()
+        return home / 'Microsoft/Windows/Start Menu/Programs/Startup/Route Login.cmd', payload
+    quoted = shlex.quote(launcher)
+    payload = ('[Desktop Entry]\nType=Application\nName=Route for Codex\n'
+               f'Exec={quoted} login\nTerminal=false\n').encode()
+    return home / '.config/autostart/route-codex.desktop', payload
+
+
+def install_login(launcher, *, home=None, enable=True):
+    if home is None:
+        home = Path(os.environ['APPDATA']) if WINDOWS else Path.home()
+    path, payload = login_entry(launcher, 'win32' if WINDOWS else sys.platform, home)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(payload)
+    print('Route will resume a saved connection when you log in.', flush=True)
+    if not enable or sys.platform != 'darwin':
+        return path
+    domain = f'gui/{os.getuid()}'
+    subprocess.run(['launchctl', 'bootout', f'{domain}/local.route.login'],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if subprocess.run(['launchctl', 'bootstrap', domain, str(path)],
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        print('The login entry is installed and will load at the next login.', flush=True)
+    return path
 
 
 def install(uv, only, verbose=False):
@@ -159,6 +197,7 @@ def install(uv, only, verbose=False):
                 new.write_text(f'#!/bin/sh\nif [ "$#" -eq 0 ]; then set -- --help; fi\nexec {shlex.quote(str(python))} -I -m route.cli "$@"\n')
                 new.chmod(0o755)
             os.replace(new, launcher)
+        install_login(launcher)
         # A compatible Codex outside PATH may have been discovered at the standard location.
         if not shutil.which('codex'):
             subprocess.run([uv, detail, 'tool', 'update-shell'], check=True,
@@ -167,7 +206,7 @@ def install(uv, only, verbose=False):
         if verbose:
             print(f'Installed command: {launcher}', flush=True)
         if only:
-            print('Ready to connect. In a new terminal, run route-for-codex onboard.', flush=True)
+            print('Run route-for-codex onboard in a new terminal to connect.', flush=True)
             return
         subprocess.run([python, '-I', '-m', 'route.cli', 'onboard'], check=True)
     folder = Path.cwd()
