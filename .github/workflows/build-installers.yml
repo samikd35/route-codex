@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-15-intel]
     uses: ./.github/workflows/native-installer.yml
     with:
       os: ${{ matrix.os }}
