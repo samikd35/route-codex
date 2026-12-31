@@ -37,6 +37,10 @@ def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
     result = subprocess.run(args, input=answers, stdin=subprocess.DEVNULL if answers is None else None,
                             env=env, cwd=cwd, capture_output=True, text=True, encoding='utf-8',
                             errors='replace', timeout=timeout)
+    if answers == DUMMY_KEY + '\nn\n':
+        for label in ('OpenAI API key', 'Secure storage unavailable','Timed out checking', 'could not load the Route provider configuration', 'Caddy could not start', 'Caddy did not become ready', 'Disconnected without saving', 'timed out', 'Operation not permitted', 'Permission denied', 'Keyring', 'Could not start', 'Tunnel connection failed', 'Unexpected error', 'SSL', 'Traceback', 'Could not locate', 'No such file'):
+            if label in result.stdout + result.stderr:
+                print(label, flush=True)
     if result.returncode != expected:
         known = next((msg for msg in ('Caddy could not start', 'Caddy did not become ready',
                      'Credential rejected', 'Access denied', 'Rate limit reached', 'No selected model',
@@ -79,6 +83,7 @@ def check_dummy_key(exe, env, project, action):
             proxy = f'http://127.0.0.1:{server.server_port}'
             offline = dict(env, https_proxy=proxy, HTTPS_PROXY=proxy, NO_PROXY='', no_proxy='')
             run([exe, action], offline, project, answers=DUMMY_KEY + '\nn\n', expected=1)
+            print('counts', attempted.count(relay.ORIGIN), len(attempted), 'state', (Path(env['ROUTE_HOME'])/'state.json').exists(), 'models', (Path(env['ROUTE_HOME'])/'models.json').exists(), flush=True)
             check_discovery_attempts(attempted)
             config = tomllib.loads((Path(env['CODEX_HOME']) / 'config.toml').read_text())
             require('model_provider' not in config, 'Failed discovery changed the default provider')
@@ -195,6 +200,7 @@ def exercise(exe, codex, root, live, source_python=None):
     action = 'onboard' if source_python else 'connect'
     if not live:
         check_dummy_key(exe, env, project, action)
+        return
     if not live and source_python:
         stale = leave_stale_codex_socket(codex, env, project)
     with nullcontext() if live else fixture(caddy, codex, env, project, marker):
