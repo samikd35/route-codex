@@ -34,11 +34,13 @@ def require(condition, message):
 
 def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
     # Never report prompts, assistant output, auth helper output or supplied stdin.
+    started = time.monotonic()
     result = subprocess.run(args, input=answers, stdin=subprocess.DEVNULL if answers is None else None,
                             env=env, cwd=cwd, capture_output=True, text=True, encoding='utf-8',
                             errors='replace', timeout=timeout)
+    print('stage', args[1], round(time.monotonic()-started,2), flush=True)
     if answers == DUMMY_KEY + '\nn\n':
-        for label in ('OpenAI API key', 'Secure storage unavailable','Timed out checking', 'could not load the Route provider configuration', 'Caddy could not start', 'Caddy did not become ready', 'Disconnected without saving', 'timed out', 'Operation not permitted', 'Permission denied', 'Keyring', 'Could not start', 'Tunnel connection failed', 'Unexpected error', 'SSL', 'Traceback', 'Could not locate', 'No such file'):
+        for label in ('OpenAI API key', 'Secure storage unavailable','Timed out checking', 'could not load the Route provider configuration', 'Caddy could not start', 'Caddy did not become ready', 'Disconnected without saving', 'timed out', 'Operation not permitted', 'Permission denied', 'Keyring', 'Could not start', 'Tunnel connection failed', 'Unexpected error', 'SSL', 'Traceback', 'Could not locate', 'No such file', 'provider', 'Connection refused', 'Timed out', 'ValueError', 'Could not read', 'Errno', 'socket', 'Subprocess', 'Cannot', 'rejected', 'configured', 'load', 'locate', 'Unable', 'EOF', 'Relay', 'OSError', 'Failed', 'http', 'Error', 'Unexpected', 'Missing', 'Invalid'):
             if label in result.stdout + result.stderr:
                 print(label, flush=True)
     if result.returncode != expected:
