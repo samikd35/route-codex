@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.os }}
+    # Build and test the same architecture, including on a capacity retry.
+    runs-on: &native-runner ${{ inputs.os == 'macos-latest' && github.event_name == 'push' && github.run_attempt != '1' && 'macos-26-intel' || inputs.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,7 +43,7 @@ jobs:
         run: python tools/smoke_pkg.py dist/*.pkg
       - uses: actions/upload-artifact@v4
         with:
-          name: route-${{ runner.os }}-development
+          name: route-${{ runner.os }}-${{ runner.arch }}-development
           path: |
             dist/*.pkg
             dist/*.exe
@@ -50,13 +51,13 @@ jobs:
 
   clean-install:
     needs: build
-    runs-on: ${{ inputs.os }}
+    runs-on: *native-runner
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: route-${{ runner.os }}-development
+          name: route-${{ runner.os }}-${{ runner.arch }}-development
           path: artifact
       - uses: actions/setup-python@v5
         with:

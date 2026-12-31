@@ -1,0 +1,57 @@
+name: Retry unassigned Mac installer jobs
+on:
+  workflow_run:
+    workflows: [Install from the terminal, Build development installers]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # Never replay manual runs, including live API-key qualification.
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt == 1 &&
+      contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No checkout or execution of code from the triggering branch.
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const run = context.payload.workflow_run
+            const cli = '.github/workflows/cli-install.yml'
+            const native = '.github/workflows/build-installers.yml'
+            if (![cli, native].includes(run.path)) return
+
+            const repo = context.repo
+            const params = { ...repo, run_id: run.id }
+            const { data: current } = await github.rest.actions.getWorkflowRun(params)
+            if (current.run_attempt !== 1 || current.status !== 'completed') return
+
+            const { data: { jobs } } = await github.rest.actions.listJobsForWorkflowRun(params)
+            const pending = jobs.filter(job => !['success', 'skipped'].includes(job.conclusion))
+            if (!pending.length) return
+            for (const job of pending) {
+              if (job.conclusion !== 'cancelled' || job.runner_id || job.steps?.length ||
+                  !job.labels.includes('macos-latest')) return
+              const { data: notes } = await github.rest.checks.listAnnotations({
+                ...repo, check_run_id: job.id
+              })
+              if (!notes.some(note => /job was not (acquired|picked up) by runner/i.test(note.message))) return
+            }
+
+            // Retrying the build also reruns its dependent clean install. An Intel
+            // runner can't install the ARM package from a successful first build.
+            if (run.path === native) {
+              const build = jobs.find(job => job.labels.includes('macos-latest') && job.name.endsWith(' / build'))
+              if (!build) return core.setFailed('Could not identify the macOS installer build')
+              await github.rest.actions.reRunJobForWorkflowRun({ ...repo, job_id: build.id })
+            } else {
+              await github.rest.actions.reRunWorkflowFailedJobs(params)
+            }
+            core.info(`Requested an Intel retry for ${run.html_url}`)

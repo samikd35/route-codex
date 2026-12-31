@@ -26,7 +26,8 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
         launcher: [direct, npx]
-    runs-on: ${{ matrix.os }}
+    # Keep matrix names stable when the capacity watchdog retries a job.
+    runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.run_attempt != '1' && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 25
     env:
       NPX_ROUTE_SPEC: ${{ format('github:{0}#{1}', github.repository, github.sha) }}
