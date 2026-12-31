@@ -25,7 +25,11 @@ def main():
     else:
         command = ['bash', '-c', f'bash -c "$(curl -fsSL {prefix}sh)"']
     with tempfile.TemporaryDirectory(prefix='route project ') as work:
-        env = dict(os.environ, CODEX_HOME=str(Path(work) / 'codex'), ROUTE_HOME=str(Path(work) / 'route'))
+        env = dict(os.environ, ROUTE_HOME=str(Path(work) / 'route'))
+        # The official Mac launcher points into CODEX_HOME/packages. On a fresh
+        # runner that installation must survive cleanup for the login-shell check.
+        if not args.fresh:
+            env['CODEX_HOME'] = str(Path(work) / 'codex')
         if args.launcher == 'npx':
             env['npm_config_yes'] = 'true'
         if args.fresh and (Path.home() / '.local/share/route-for-codex').exists():
