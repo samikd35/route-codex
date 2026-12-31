@@ -109,8 +109,10 @@ def preflight():
             if resolved in checked:
                 continue
             try:
+                # The first app-server launch on a clean Mac can exceed 15 seconds.
+                # Use the same bounded startup window as model picker verification.
                 configured = asyncio.run(client_catalog.read_stdio(binary.absolute(), client_catalog.configured_provider,
-                                                                   profile=profile, timeout=15))
+                                                                   profile=profile))
                 if configured != PROVIDER:
                     raise RuntimeError('Codex did not load the Route provider')
             except TimeoutError as exc:

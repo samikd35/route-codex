@@ -12,6 +12,16 @@ import venv
 
 
 class InstallTest(unittest.TestCase):
+    def test_preflight_failure_cannot_pass_as_offline_discovery(self):
+        from unittest.mock import patch
+        from tests.installed import run
+
+        error = 'Timed out checking Codex CLI at /private/path'
+        result = subprocess.CompletedProcess([], 1, 'sensitive prompt', error)
+        with patch('tests.installed.subprocess.run', return_value=result):
+            with self.assertRaisesRegex(RuntimeError, r'^route connect exited 1\. Timed out checking$'):
+                run(['route', 'connect'], {}, '.', expected=1, expected_error='Tunnel connection failed')
+
     def test_offline_discovery_counts_only_the_model_endpoint(self):
         from tests.installed import check_discovery_attempts
 
