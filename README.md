@@ -1,6 +1,12 @@
-# Route for Codex
+# Route for Codex · API credits and your next coding turn
 
-Use your **OpenAI API key** to code in Codex CLI and Desktop. If you also use ChatGPT, the model picker lets you choose which account pays for each turn.
+When OpenAI offered API credits with my ChatGPT subscription, my first thought was, **“Can I use those credits to keep coding in the Codex chat I already have open?”** That’s why I built Route.
+
+Codex already accepts API keys. The tricky part is **which credits cover the work**. OpenAI lets eligible ChatGPT Pro and Business subscribers claim API credits for a linked API organization. Those credits don’t add to your signed-in Codex allowance. OpenAI also [excludes Codex usage through API keys](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) from this benefit.
+
+Route puts your API project next to ChatGPT in the model picker. Choose a **Route** model to send the next coding turn through your project using the Responses API. Switch back to ChatGPT in the same chat when you want to use your plan again.
+
+> **Before you spend:** OpenAI decides whether a grant applies. We’ve verified that Route sends the request to your project. We haven’t verified that subscription credits pay for it. [Check your grant and usage](docs/install.md#check-your-api-credits) before relying on it.
 
 [Quickstart](#quickstart) · [Install without Node.js](docs/install.md#install-without-nodejs-or-git) · [Troubleshooting](docs/install.md#troubleshooting) · [How it works](ARCHITECTURE.md) · [MIT license](LICENSE)
 
@@ -32,20 +38,20 @@ If npm asks to install the package, enter `y`. Route installs the official Codex
 
 In the **CLI**, type `/model` inside Codex. In **Desktop**, open the model picker in the chat. Follow the last line of setup to reopen your chat or start a new one.
 
-| Example picker entry | Who pays for the next turn |
+| Example picker entry | Where the next turn goes |
 | --- | --- |
 | **Route 6.2 Sol** | Your OpenAI API project |
 | **GPT-6.2 Sol** | Your existing ChatGPT account, when signed in |
 
 **Already using ChatGPT?** Reopen an existing chat to switch between accounts. This requires Codex to save your ChatGPT sign-in in the active profile’s `auth.json`. If you only have a project key, start a new chat and leave ChatGPT signed out.
 
-Select the **Route** entry printed by setup. Ask Codex to **“Explain what this project does in two sentences. Don’t change any files.”** A reply confirms your first Route turn. If you see both entries, switch to the model without the Route prefix and ask **“Which file should I read first?”** in the same chat.
+Select the **Route** entry printed by setup. Ask Codex to **“Explain what this project does in two sentences. Don’t change any files.”** A reply confirms the connection. Check billing separately. If you see both entries, switch to the model without the Route prefix and ask **“Which file should I read first?”** in the same chat.
 
 Route runs locally and forwards your requests to OpenAI. When you switch accounts, earlier messages can travel with the next request.
 
 ## Everyday commands
 
-Run these in a new terminal outside Codex. `route-for-codex status` prints `Connected.` when the local relay and gateway are ready. Your API project can still run out of credit.
+Run these in a new terminal outside Codex. `route-for-codex status` prints `Connected.` when the local relay and gateway are ready. This checks local connectivity. It can’t tell you which credits apply.
 
 | I want to… | Command |
 | --- | --- |
@@ -56,7 +62,7 @@ Run these in a new terminal outside Codex. `route-for-codex status` prints `Conn
 | Restore my Codex settings and keep the saved key | `route-for-codex disconnect` |
 | Disconnect and delete the saved key from this device | `route-for-codex forget` |
 
-Route uses the OS credential store and offers session-only access if storage is unavailable. If a Route turn hits a quota error, choose an model without the Route prefix to continue with ChatGPT when available. [Recover a connection or uninstall](docs/install.md#troubleshooting)
+Route uses the OS credential store and offers session-only access if storage is unavailable. If a Route turn hits a quota error, choose a model without the Route prefix to continue with ChatGPT when available. [Recover a connection or uninstall](docs/install.md#troubleshooting)
 
 ## How Route works
 

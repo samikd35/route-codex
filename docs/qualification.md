@@ -2,6 +2,10 @@
 
 This record identifies the Route build, Codex clients and credential type used for each check.
 
+## What the billing tests show
+
+The switching tests track the upstream that received each turn. The quota test checks that a rejected project request stays on that path until the developer switches models. Neither test measures a subscription grant balance. [How to check API credits](install.md#check-your-api-credits)
+
 ## December 31 terminal and package checks
 
 [Installer 5399604](https://github.com/samikd35/route-codex/commit/5399604) downloads [source 460dcb5](https://github.com/samikd35/route-codex/commit/460dcb5). Both OS launchers verify the archive against SHA-256 `6c528fa16c3c2100a74ca09ad4be428cdf7a9f7e59c48ba999912a684c95f237`. [Current setup instructions](../README.md#quickstart)

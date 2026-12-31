@@ -1,5 +1,7 @@
 # Combined Codex picker proof
 
+The fixture checks which upstream receives a coding turn when you switch models in one conversation. It uses local servers and dummy credentials. To check whether a subscription grant covered a real request, see [Check your API credits](install.md#check-your-api-credits).
+
 ## Run the stock-client fixture
 
 From the Route checkout on macOS, use the project's Python environment, its pinned Caddy binary, Go 1.23 or newer, and a stock Codex executable on PATH.

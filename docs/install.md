@@ -4,6 +4,16 @@
 
 The terminal installer runs under your user account on macOS or Windows. It installs Route, adds the official Codex CLI if needed, and registers a login task to resume a saved connection. It leaves the operating system’s `route` command available.
 
+## Check your API credits
+
+If your subscription came with an API credit offer, check the grant before entering a key. Route setup makes two billable model requests when verifying a new key.
+
+1. **Find the grant.** In the [OpenAI API platform](https://platform.openai.com/settings/organization/billing/overview), select the organization linked to your ChatGPT plan. Open **Billing → Credit grants** and check the balance and expiry date.
+2. **Match the project.** Use a key from a project in that organization. A ChatGPT sign-in alone doesn’t select an API project. A key identifies the project. OpenAI determines which charges qualify for the grant.
+3. **Check the cost.** After setup, filter [API usage](https://platform.openai.com/usage) by project and time. Compare the recorded activity with the grant balance and actual charges. A usage entry by itself doesn’t establish that a grant paid for it.
+
+OpenAI lists Responses API usage as eligible and explicitly excludes Codex usage through API keys. Route sends coding requests through the Responses API, and OpenAI hasn’t confirmed how it classifies Route turns for this benefit. Budget for API charges. [Eligibility and exclusions](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)
+
 ## Install now, connect later
 
 With Node.js and npm, run this from Terminal or PowerShell. The installer stops before asking for a key.
