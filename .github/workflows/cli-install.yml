@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [1, 2, 3]
+        sample: [cold, slow]
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
@@ -35,8 +35,21 @@ jobs:
       - name: Install per-user Windows package and open Route from Start
         if: runner.os == 'Windows'
         run: ./tests/install-windows.ps1 -Artifact artifact
+      - name: Simulate slow first start for app-server only
+        if: matrix.sample == 'slow'
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe"
+          echo "STOCK_CODEX=$(command -v codex)" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/probe/codex" <<'SH'
+          #!/bin/bash
+          if [[ $1 == app-server && $3 == stdio:// ]]; then sleep 16; fi
+          exec "$STOCK_CODEX" "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/probe/codex"
+          echo "$RUNNER_TEMP/probe" >> "$GITHUB_PATH"
       - name: Test installed Route through a signed-out Codex CLI with a local fixture
         shell: pwsh
         run: |
           $exe = if ($IsMacOS) { '/Applications/Route.app/Contents/MacOS/route' } else { "$env:LOCALAPPDATA\Programs\RouteForCodex\route.exe" }
           python -m tests.installed $exe
+
