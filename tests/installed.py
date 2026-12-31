@@ -32,23 +32,18 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def run(args, env, cwd, *, answers=None, expected=0, timeout=150):
+def run(args, env, cwd, *, answers=None, expected=0, timeout=150, expected_error=None):
     # Never report prompts, assistant output, auth helper output or supplied stdin.
-    started = time.monotonic()
     result = subprocess.run(args, input=answers, stdin=subprocess.DEVNULL if answers is None else None,
                             env=env, cwd=cwd, capture_output=True, text=True, encoding='utf-8',
                             errors='replace', timeout=timeout)
-    print('stage', args[1], round(time.monotonic()-started,2), flush=True)
-    if answers == DUMMY_KEY + '\nn\n':
-        for label in ('OpenAI API key', 'Secure storage unavailable','Timed out checking', 'could not load the Route provider configuration', 'Caddy could not start', 'Caddy did not become ready', 'Disconnected without saving', 'timed out', 'Operation not permitted', 'Permission denied', 'Keyring', 'Could not start', 'Tunnel connection failed', 'Unexpected error', 'SSL', 'Traceback', 'Could not locate', 'No such file', 'provider', 'Connection refused', 'Timed out', 'ValueError', 'Could not read', 'Errno', 'socket', 'Subprocess', 'Cannot', 'rejected', 'configured', 'load', 'locate', 'Unable', 'EOF', 'Relay', 'OSError', 'Failed', 'http', 'Error', 'Unexpected', 'Missing', 'Invalid'):
-            if label in result.stdout + result.stderr:
-                print(label, flush=True)
-    if result.returncode != expected:
+    if result.returncode != expected or (expected_error and expected_error not in result.stderr):
         known = next((msg for msg in ('Caddy could not start', 'Caddy did not become ready',
                      'Credential rejected', 'Access denied', 'Rate limit reached', 'No selected model',
                      'Route requires a private Windows directory', 'Invalid credential format',
                      'Could not locate the installed Codex CLI', 'Unlock the OS credential store',
                      'Could not inspect the running Codex service', 'Could not open the Codex service socket',
+                     'Timed out checking', 'Could not start Codex', 'Disconnected without saving the new key',
                      'could not load the Route provider configuration')
                      if msg in result.stderr), '')
         if args[1] == 'status' and not known:
@@ -84,8 +79,10 @@ def check_dummy_key(exe, env, project, action):
         try:
             proxy = f'http://127.0.0.1:{server.server_port}'
             offline = dict(env, https_proxy=proxy, HTTPS_PROXY=proxy, NO_PROXY='', no_proxy='')
-            run([exe, action], offline, project, answers=DUMMY_KEY + '\nn\n', expected=1)
-            print('counts', attempted.count(relay.ORIGIN), len(attempted), 'state', (Path(env['ROUTE_HOME'])/'state.json').exists(), 'models', (Path(env['ROUTE_HOME'])/'models.json').exists(), flush=True)
+            # Preflight and vault failures also exit 1. Only our offline proxy
+            # should cause the expected failure, even with other Codex traffic.
+            run([exe, action], offline, project, answers=DUMMY_KEY + '\nn\n', expected=1,
+                expected_error='Tunnel connection failed: 503 Offline installer fixture')
             check_discovery_attempts(attempted)
             config = tomllib.loads((Path(env['CODEX_HOME']) / 'config.toml').read_text())
             require('model_provider' not in config, 'Failed discovery changed the default provider')
@@ -202,7 +199,6 @@ def exercise(exe, codex, root, live, source_python=None):
     action = 'onboard' if source_python else 'connect'
     if not live:
         check_dummy_key(exe, env, project, action)
-        return
     if not live and source_python:
         stale = leave_stale_codex_socket(codex, env, project)
     with nullcontext() if live else fixture(caddy, codex, env, project, marker):

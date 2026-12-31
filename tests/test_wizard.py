@@ -12,6 +12,22 @@ from tests.fixture import free_port
 
 
 class WizardTest(unittest.TestCase):
+    def test_preflight_allows_a_slow_codex_start_before_reading_the_key(self):
+        from route import client_catalog, picker
+
+        async def cold_start(binary, query, *, profile, timeout=45):
+            if timeout < 16:
+                raise TimeoutError
+            self.assertEqual(query, client_catalog.configured_provider)
+            return picker.PROVIDER
+
+        clients = [('Codex CLI', Path('codex'), '0.171.0')]
+        with patch('route.picker.installed_clients', return_value=clients), \
+                patch('route.picker.client_version', return_value='0.171.0'), \
+                patch('route.client_catalog.daemon_info', return_value=None), \
+                patch('route.client_catalog.read_stdio', side_effect=cold_start):
+            picker.preflight()
+
     def test_incompatible_codex_stops_before_asking_for_a_key(self):
         session = Mock(state={})
         session.active.return_value = False

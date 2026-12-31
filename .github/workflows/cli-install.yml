@@ -5,18 +5,14 @@ permissions:
   actions: read
 jobs:
   diagnose:
-    strategy:
-      fail-fast: false
-      matrix:
-        sample: [cold, slow]
-    runs-on: macos-26-intel
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52967689245
-          name: route-macOS-X64-development
+          run-id: 53008442021
+          name: route-macOS-ARM64-development
           path: artifact
       - uses: actions/setup-python@v5
         with:
@@ -36,13 +32,12 @@ jobs:
         if: runner.os == 'Windows'
         run: ./tests/install-windows.ps1 -Artifact artifact
       - name: Simulate slow first start for app-server only
-        if: matrix.sample == 'slow'
         run: |
           mkdir -p "$RUNNER_TEMP/probe"
           echo "STOCK_CODEX=$(command -v codex)" >> "$GITHUB_ENV"
           cat > "$RUNNER_TEMP/probe/codex" <<'SH'
           #!/bin/bash
-          if [[ $1 == app-server && $3 == stdio:// ]]; then sleep 16; fi
+          if [[ $1 == app-server && $3 == stdio:// ]]; then echo delayed >> "$RUNNER_TEMP/route-delay-marker"; sleep 16; fi
           exec "$STOCK_CODEX" "$@"
           SH
           chmod +x "$RUNNER_TEMP/probe/codex"
@@ -52,4 +47,6 @@ jobs:
         run: |
           $exe = if ($IsMacOS) { '/Applications/Route.app/Contents/MacOS/route' } else { "$env:LOCALAPPDATA\Programs\RouteForCodex\route.exe" }
           python -m tests.installed $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$env:RUNNER_TEMP/route-delay-marker")) { throw "No delayed invocation" }
 
