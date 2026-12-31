@@ -64,7 +64,7 @@ def stage_gateway():
     source = hashlib.sha256()
     for file in sorted(gateway_sources()):
         source.update(file.name.encode() + b'\0' + file.read_bytes().replace(b'\r\n', b'\n'))
-    if source.hexdigest() != 'e37c584b0dbf9690b684f0bbbba1a5553d7659b79a9ac430fbca019515339d51':
+    if source.hexdigest() != '884b823c08ea2f56cb200b6010cef04191b2ae2ee0868b3dc9a3d864fc6f35e8':
         with stage('Building the local gateway'):
             subprocess.run([sys.executable, ROOT / 'tools/build_dispatcher.py'], check=True)
         return
@@ -75,8 +75,8 @@ def stage_gateway():
             (ROOT / 'tools/gateway.sha256').read_text().splitlines())}
     target = ROOT / 'route/bin' / ('dispatcher.exe' if WINDOWS else 'dispatcher')
     print('Downloading the verified gateway…', flush=True)
-    download('https://github.com/samikd35/route-for-codex/releases/download/'
-             'gateway-56f861ddf351cbb3fdeeb0f936c4912ec456c35b/' + asset, target, sums[asset])
+    download('https://github.com/samikd35/route-codex/releases/download/'
+             'gateway-8b302f05a0fa0849bb551cc122dd26930f6b05e0/' + asset, target, sums[asset])
     target.chmod(0o755)
 
 
