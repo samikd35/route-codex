@@ -30,7 +30,7 @@ jobs:
     runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.run_attempt != '1' && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 25
     env:
-      NPX_ROUTE_SPEC: ${{ format('github:{0}#{1}', github.repository, github.sha) }}
+      NPX_ROUTE_SPEC: ${{ format('https://codeload.github.com/{0}/tar.gz/{1}', github.repository, github.sha) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +43,7 @@ jobs:
         env:
           SHELL: /bin/zsh
         working-directory: ${{ runner.temp }}
-        run: npx --yes "$NPX_ROUTE_SPEC" --install-only
+        run: python3 "$GITHUB_WORKSPACE/tests/cli_prompt.py" npx --fresh
       - name: Install from Windows PowerShell using the public npx command
         if: runner.os == 'Windows' && matrix.launcher == 'npx'
         shell: pwsh
