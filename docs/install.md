@@ -19,7 +19,7 @@ OpenAI lists Responses API usage as eligible and explicitly excludes Codex usage
 With Node.js and npm, run this from Terminal or PowerShell. The installer stops before asking for a key.
 
 ```sh
-npx "https://codeload.github.com/samikd35/route-codex/tar.gz/4cd945221a49e9c530a26d4e51688e1bd5c5d9c4" --install-only
+npx route-for-codex --install-only
 ```
 
 Open a fresh terminal in your project directory and run:
@@ -68,7 +68,7 @@ To install only, pass `--install-only` to the downloaded macOS script or `-Insta
 
 ## What gets installed
 
-The [launcher at 4cd9452](https://github.com/samikd35/route-codex/commit/4cd945221a49e9c530a26d4e51688e1bd5c5d9c4) checks the [source archive at 259e1fe](https://github.com/samikd35/route-codex/commit/259e1fec44aca198bc0db9f22f542e9c7b7a3efa) against SHA-256 `d1f90a98256206ac74728777e107d545d5f5d3e31cd20333385215aa9c28969f`. The [gateway workflow](https://github.com/samikd35/route-codex/actions/runs/53017073640) builds and verifies the four platform binaries. To update, rerun the [current Quickstart command](../README.md#install-route).
+The [npm package](https://www.npmjs.com/package/route-for-codex) includes the macOS and Windows installers. To pin the beta, run `npx route-for-codex@0.1.0-beta.1`. The [launcher at 4cd9452](https://github.com/samikd35/route-codex/commit/4cd945221a49e9c530a26d4e51688e1bd5c5d9c4) checks the [source archive at 259e1fe](https://github.com/samikd35/route-codex/commit/259e1fec44aca198bc0db9f22f542e9c7b7a3efa) against SHA-256 `d1f90a98256206ac74728777e107d545d5f5d3e31cd20333385215aa9c28969f`. The [gateway workflow](https://github.com/samikd35/route-codex/actions/runs/53017073640) builds and verifies the four platform binaries. To update, rerun the [current Quickstart command](../README.md#install-route).
 
 | System | Command directory | Login entry |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Allow several minutes on a new Mac. The installer downloads the runtime, Route s
 
 ## Troubleshooting
 
-If setup stalls at **Downloading the installer runtime**, check that your network allows GitHub release downloads. Run the command again with `--verbose` for details. If npm reports a `GitFetcher` or `Arborist` error, use the [direct scripts](#install-without-nodejs-or-git) above.
+If setup stalls at **Downloading the installer runtime**, check that your network allows GitHub release downloads. Run the command again with `--verbose` for details. If your npm registry doesn’t carry the package, use the [direct scripts](#install-without-nodejs-or-git) above.
 
 | What you see | What to do |
 | --- | --- |
