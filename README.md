@@ -1,6 +1,6 @@
 # Route for Codex
 
-Use your **OpenAI API key** for coding and image generation in Codex. If you also use ChatGPT, the model picker lets you choose which account pays for each turn.
+Use your **OpenAI API key** to code in Codex CLI and Desktop. If you also use ChatGPT, the model picker lets you choose which account pays for each turn.
 
 [Quickstart](#quickstart) · [Install without Node.js](docs/install.md#install-without-nodejs-or-git) · [Troubleshooting](docs/install.md#troubleshooting) · [How it works](ARCHITECTURE.md) · [MIT license](LICENSE)
 
@@ -43,10 +43,6 @@ Select the **Route** entry printed by setup. Ask Codex to **“Explain what this
 
 Route runs locally and forwards your requests to OpenAI. When you switch accounts, earlier messages can travel with the next request.
 
-### Try image generation
-
-With a Route model selected, ask Codex to **“Use the Route image tool to generate a red kite over a blue lake and save it as kite.png in this folder.”** Check the file in your workspace. Image generation is billed separately to your API project. [Tested CLI example](docs/api-key-only-images.md)
-
 ## Everyday commands
 
 Run these in a new terminal outside Codex. `route-for-codex status` prints `Connected.` when the local relay and gateway are ready. Your API project can still run out of credit.
@@ -72,7 +68,7 @@ Route reads the models available to your API key and adds compatible ones to the
 
 | Platform | Tested path | What still needs testing |
 | --- | --- | --- |
-| macOS | Apple Silicon and Intel terminal installs, native package, CLI coding and [image generation with a project key](docs/api-key-only-images.md) | Interactive Codex Desktop setup and switching |
+| macOS | Apple Silicon and Intel terminal installs, native package, CLI coding | Interactive Codex Desktop setup and switching |
 | Windows | PowerShell and `npx` installs, x64 desktop package and CLI setup on hosted runners | Interactive Windows 11 setup, restart and Desktop |
 | Debian 13 | Development `.deb` build | Desktop integration, login recovery and Secret Service |
 

@@ -33,7 +33,7 @@ docker buildx build --output type=local,dest=dist -f tools/linux.Dockerfile .
 
 </details>
 
-Read the [architecture](ARCHITECTURE.md), [combined model picker proof](docs/combined-picker-proof.md), [API-key-only image example](docs/api-key-only-images.md), and [release checks](docs/qualification.md) for implementation details and reproducible tests.
+Read the [architecture](ARCHITECTURE.md), [combined model picker proof](docs/combined-picker-proof.md), and [release checks](docs/qualification.md) for implementation details and reproducible tests.
 
 ## Report a problem
 
