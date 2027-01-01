@@ -21,8 +21,8 @@ $showDetails = $PSBoundParameters.ContainsKey('Verbose')
         if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $digest) { throw 'uv download checksum mismatch' }
         Expand-Archive $zip (Join-Path $tmp 'uv')
         $uv = (Get-ChildItem (Join-Path $tmp 'uv') -Recurse -Filter 'uv.exe' -File).FullName
-        $routeCommit = '259e1fec44aca198bc0db9f22f542e9c7b7a3efa'
-        $routeDigest = 'd1f90a98256206ac74728777e107d545d5f5d3e31cd20333385215aa9c28969f'
+        $routeCommit = '460dcb55f6e5b110938f2fd0604ea116eafd3b33'
+        $routeDigest = '6c528fa16c3c2100a74ca09ad4be428cdf7a9f7e59c48ba999912a684c95f237'
         Write-Host "Downloading Route at $routeCommit..."
         $source = Join-Path $tmp 'source'
         $zip = Join-Path $tmp 'route.zip'

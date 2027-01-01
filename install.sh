@@ -20,8 +20,8 @@ download "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-$target.ta
 printf '%s  %s\n' "$digest" "$tmp/uv.tar.gz" | shasum -a 256 --status -c - || { echo "Installer runtime checksum mismatch" >&2; exit 1; }
 tar -xzf "$tmp/uv.tar.gz" -C "$tmp" "uv-$target/uv"
 uv="$tmp/uv-$target/uv"
-route_commit='259e1fec44aca198bc0db9f22f542e9c7b7a3efa'
-route_digest='d1f90a98256206ac74728777e107d545d5f5d3e31cd20333385215aa9c28969f'
+route_commit='460dcb55f6e5b110938f2fd0604ea116eafd3b33'
+route_digest='6c528fa16c3c2100a74ca09ad4be428cdf7a9f7e59c48ba999912a684c95f237'
 printf 'Downloading Route at %s...\n' "$route_commit"
 download "https://codeload.github.com/samikd35/route-codex/zip/$route_commit" "$tmp/route.zip"
 printf '%s  %s\n' "$route_digest" "$tmp/route.zip" | shasum -a 256 --status -c - || { echo 'Route source checksum mismatch' >&2; exit 1; }

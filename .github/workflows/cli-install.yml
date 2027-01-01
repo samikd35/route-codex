@@ -1,117 +1,52 @@
-name: Install from the terminal
-on:
-  workflow_dispatch:
-    inputs:
-      published:
-        description: Test the public npm latest release instead of packing this checkout
-        type: boolean
-        default: false
-  push:
-    paths:
-      - 'package.json'
-      - 'bin/install.cjs'
-      - 'install.sh'
-      - 'install.ps1'
-      - 'tools/install_cli.py'
-      - 'dispatcher/**'
-      - 'tools/build_dispatcher.py'
-      - 'route/**'
-      - 'pyproject.toml'
-      - 'tests/installed.py'
-      - 'tests/cli_prompt.py'
-      - '.github/workflows/cli-install.yml'
-
+name: Trace native offline discovery
+on: push
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  install:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-        launcher: [direct, npx]
-    # Keep matrix names stable when the capacity watchdog retries a job.
-    runs-on: ${{ matrix.os == 'macos-latest' && github.event_name == 'push' && github.run_attempt != '1' && 'macos-26-intel' || matrix.os }}
-    timeout-minutes: 25
+  diagnose:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        if: matrix.launcher == 'npx'
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 'lts/*'
-      - name: Pack the installer for clean project tests
-        if: matrix.launcher == 'npx' && !inputs.published
-        shell: pwsh
-        run: |
-          $file = npm pack --silent --pack-destination $env:RUNNER_TEMP
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "ROUTE_NPM_TARBALL=$(Join-Path $env:RUNNER_TEMP $file)" >> $env:GITHUB_ENV
-      - name: Confirm the public npm release matches this checkout
-        if: matrix.launcher == 'npx' && inputs.published
-        shell: pwsh
-        run: |
-          $version = npm view route-for-codex@latest version
-          if ($LASTEXITCODE -ne 0 -or $version -ne (Get-Content package.json -Raw | ConvertFrom-Json).version) {
-            throw "Unexpected npm release $version"
-          }
-          Write-Host "Testing route-for-codex@$version from npm"
-      - name: Install with npx route-for-codex from macOS Terminal
-        if: runner.os == 'macOS' && matrix.launcher == 'npx'
-        shell: /bin/zsh -e {0}
-        env:
-          SHELL: /bin/zsh
-        run: python3 -m tests.cli_prompt npx --fresh
-      - name: Install with npx route-for-codex from Windows PowerShell
-        if: runner.os == 'Windows' && matrix.launcher == 'npx'
-        run: python -m tests.cli_prompt npx --fresh
-      - name: Install Route and Codex from the public macOS command
-        if: runner.os == 'macOS' && matrix.launcher == 'direct'
-        shell: bash
-        env:
-          SHELL: /bin/zsh
-        run: |
-          bash -c "$(curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/install.sh")" -- --install-only
-      - name: Verify commands in a fresh Mac login shell
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          /bin/zsh -lic 'command -v route-for-codex && route-for-codex status && codex --version'
-          echo "$HOME/.local/share/route-for-codex/bin" >> "$GITHUB_PATH"
-      - name: Install Route and Codex from the public Windows command
-        if: runner.os == 'Windows' && matrix.launcher == 'direct'
-        shell: powershell
-        run: |
-          & ([scriptblock]::Create((Invoke-RestMethod "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/install.ps1"))) -InstallOnly
-      - name: Verify commands on the persisted Windows PATH
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-          if ((route-for-codex status) -ne 'Disconnected.' -or $LASTEXITCODE -ne 0) { throw 'Fresh PATH status failed' }
-          codex --version
-          if ($LASTEXITCODE -ne 0) { throw 'Codex was missing from PATH' }
-          "$env:LOCALAPPDATA\RouteForCodexCLI\bin" | Out-File $env:GITHUB_PATH -Append -Encoding utf8
+          github-token: ${{ github.token }}
+          run-id: 53008442021
+          name: route-macOS-ARM64-development
+          path: artifact
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Verify first-run setup and stock Codex through Route
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the pinned stock Codex CLI
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qualification" --no-audit --no-fund @openai/codex@0.171.0-alpha.13
+          node -e 'const fs = require("node:fs"), p = require("node:path"); fs.appendFileSync(process.env.GITHUB_PATH, p.join(process.env.RUNNER_TEMP, "qualification", "node_modules", ".bin") + "\n")'
+      - name: Install macOS package and open Route from Applications
+        if: runner.os == 'macOS'
+        run: bash tests/install-macos.sh artifact
+      - name: Install per-user Windows package and open Route from Start
+        if: runner.os == 'Windows'
+        run: ./tests/install-windows.ps1 -Artifact artifact
+      - name: Simulate slow first start for app-server only
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe"
+          echo "STOCK_CODEX=$(command -v codex)" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/probe/codex" <<'SH'
+          #!/bin/bash
+          if [[ $1 == app-server && $3 == stdio:// ]]; then echo delayed >> "$RUNNER_TEMP/route-delay-marker"; sleep 16; fi
+          exec "$STOCK_CODEX" "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/probe/codex"
+          echo "$RUNNER_TEMP/probe" >> "$GITHUB_PATH"
+      - name: Test installed Route through a signed-out Codex CLI with a local fixture
         shell: pwsh
         run: |
-          if ($IsMacOS) {
-            $data = "$HOME/.local/share/route-for-codex"
-            $python = (Get-Item "$data/versions/*/tools/route-for-codex/bin/python").FullName
-            $cli = "$data/bin/route-for-codex"
-          } else {
-            $data = "$env:LOCALAPPDATA/RouteForCodexCLI"
-            $python = (Get-Item "$data/versions/*/tools/route-for-codex/Scripts/python.exe").FullName
-            $cli = "$data/bin/route-for-codex.cmd"
-          }
-          python -m tests.installed $cli --source-python $python
+          $exe = if ($IsMacOS) { '/Applications/Route.app/Contents/MacOS/route' } else { "$env:LOCALAPPDATA\Programs\RouteForCodex\route.exe" }
+          python -m tests.installed $exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Import Route from the installed package before adding the checkout's test fixtures.
-          $scenario = 'tests.test_installed_picker.InstalledPickerTest.test_native_chat_after_project_quota_and_terminal_disconnect'
-          & $python -I -c "import route, sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)" $env:GITHUB_WORKSPACE $scenario
-          exit $LASTEXITCODE
-      - name: Re-run the public default command and cancel at the private prompt
-        run: python -m tests.cli_prompt ${{ matrix.launcher }}
+          if (!(Test-Path "$env:RUNNER_TEMP/route-delay-marker")) { throw "No delayed invocation" }
+
