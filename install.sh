@@ -10,7 +10,10 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 meter=--silent
 if [ -t 2 ]; then meter=--progress-bar; fi
-download() { curl "$meter" --proto '=https' --fail --show-error --location --retry 2 "$1" -o "$2"; }
+download() {
+    curl "$meter" --proto '=https' --fail --show-error --location \
+        --connect-timeout 15 --speed-limit 1024 --speed-time 30 --retry 2 "$1" -o "$2"
+}
 echo 'Route for Codex'
 echo 'Downloading the installer runtime…'
 download "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-$target.tar.gz" "$tmp/uv.tar.gz"
@@ -24,9 +27,11 @@ download "https://codeload.github.com/samikd35/route-codex/zip/$route_commit" "$
 printf '%s  %s\n' "$route_digest" "$tmp/route.zip" | shasum -a 256 --status -c - || { echo 'Route source checksum mismatch' >&2; exit 1; }
 unzip -q "$tmp/route.zip" -d "$tmp"
 source_dir="$tmp/route-codex-$route_commit"
-quiet=--quiet
-for option in "$@"; do
-    if [ "$option" = --verbose ]; then quiet=--verbose; fi
-done
-echo 'Preparing Python…'
-"$uv" "$quiet" run --no-project --managed-python --python 3.13 -- python -I "$source_dir/tools/install_cli.py" "$uv" "$@"
+# Ignore the caller's project pin and virtual environment when choosing Python.
+if python=$("$uv" --no-config python find --system --no-python-downloads 3.13 2>/dev/null); then
+    echo 'Using installed Python 3.13…'
+    "$python" -I "$source_dir/tools/install_cli.py" "$uv" "$@"
+else
+    echo 'Downloading Python 3.13 for Route…'
+    "$uv" --no-config run --no-project --managed-python --python 3.13 -- python -I "$source_dir/tools/install_cli.py" "$uv" "$@"
+fi

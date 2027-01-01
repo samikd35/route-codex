@@ -1,10 +1,9 @@
 {
   "name": "route-for-codex",
-  "version": "0.1.0-dev.3",
-  "private": true,
-  "description": "Install Route for Codex from the terminal",
+  "version": "0.1.0-beta.1",
+  "description": "Install Route for Codex on macOS or Windows and switch between ChatGPT and an OpenAI API project in Codex.",
   "license": "MIT",
-  "repository": "github:samikd35/route-for-codex",
+  "repository": "github:samikd35/route-codex",
   "bin": {
     "install-route-for-codex": "bin/install.cjs"
   },
@@ -12,5 +11,15 @@
     "bin/install.cjs",
     "install.sh",
     "install.ps1"
-  ]
+  ],
+  "homepage": "https://github.com/samikd35/route-codex#readme",
+  "bugs": "https://github.com/samikd35/route-codex/issues",
+  "os": [
+    "darwin",
+    "win32"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
 }

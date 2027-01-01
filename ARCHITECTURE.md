@@ -1,6 +1,8 @@
 # Route for Codex
 
-Route connects a developer's local Codex Desktop and CLI sessions to OpenAI using the developer’s API project key. Coding and image generation must both work in a fresh Codex profile with no ChatGPT sign-in. Coding uses the Responses API. Image generation uses a local tool backed by the Images API. Each developer runs one relay on their own macOS, Windows, or Linux machine.
+Route lets a developer choose between a ChatGPT connection and an OpenAI API project for each Codex turn. The local relay supplies the project key on requests to the Responses API. OpenAI applies any eligible credit grants to the linked API organization. Route cannot select a grant, transfer credits into Codex or determine the final charge. [Subscription credits and billing](docs/install.md#check-your-api-credits)
+
+Each developer runs one local relay on macOS, Windows or Linux. A clean Codex profile can use the project key without a ChatGPT sign-in.
 
 During setup and key replacement, Route intersects the current key’s OpenAI model list with GPT‑6-or-later entries known to support Codex streaming and tool calls. Route supplies Desktop and CLI with a catalog for their Codex version, including each model’s reasoning efforts. Caddy forwards the selected model ID and effort on inference requests. GPT‑6.2 Sol and GPT‑6.2 Astra remain the end-to-end reference models for v1. [OpenAI model list](https://developers.openai.com/api/reference/resources/models/methods/list) · [Codex gateway catalogs](https://learn.chatgpt.com/docs/enterprise/roll-out-a-gateway#implement-the-catalog-endpoint)
 
